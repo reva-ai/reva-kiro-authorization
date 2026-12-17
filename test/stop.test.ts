@@ -109,12 +109,25 @@ test('Kiro IDE Stop: summarizes the turn trace with the session as thread, no ou
   assert.equal(run.requests.length, 1);
   const [req] = run.requests;
   assert.equal(req.method, 'POST');
-  assert.equal(req.url, '/pdp/ai/access/v1/ai/trace/summarize');
+  assert.equal(req.url, '/pdp/ai/access/ai/trace/summarize');
   assert.deepEqual(req.body, { trace_id: turn.traceId, thread_id: 'ide-session' });
   assert.equal(req.headers['x-api-token'], 'test-token');
   assert.equal(req.headers['x-api-origin-app'], 'KIRO');
   assert.equal(req.headers['x-reva-thread-id'], 'ide-session');
   assert.equal(req.headers['x-reva-verification-codes'], undefined);
+});
+
+test('Kiro Stop: a sess_ session id goes to Reva without the prefix; the local turn cache keeps the full id', async (t) => {
+  const dir = withDataDir(t);
+  const turn = startTurn('sess_7f1c', dir);
+  const run = await runStop(dir, {
+    stdin: JSON.stringify({ hook_event_name: 'Stop', session_id: 'sess_7f1c', cwd: dir }),
+  });
+  assert.equal(run.code, 0);
+  assert.equal(run.requests.length, 1);
+  const [req] = run.requests;
+  assert.deepEqual(req.body, { trace_id: turn.traceId, thread_id: '7f1c' });
+  assert.equal(req.headers['x-reva-thread-id'], '7f1c');
 });
 
 test('kiro-cli stop: session id from KIRO_SESSION_ID, the reply goes along as output', async (t) => {

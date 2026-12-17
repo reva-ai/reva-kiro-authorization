@@ -42,6 +42,7 @@ exports.serializeToolResponse = serializeToolResponse;
 exports.buildToolResponseTransmission = buildToolResponseTransmission;
 const nodeOs = __importStar(require("node:os"));
 const ingestionClient_1 = require("./ingestionClient");
+const sessionId_1 = require("./sessionId");
 // Sent as the invokeAgent userQuery. A PDP 413 fails open for that request,
 // so raise this only after confirming the PDP accepts the resulting request
 // size. The prompt is sent to Reva and not stored on this machine.
@@ -61,7 +62,7 @@ function osAttribute(platform = nodeOs.platform()) {
 function activeSessionFields(extras) {
     return {
         activeSessionCount: extras.activeSessionCount ?? 0,
-        sessionId: extras.currentSession?.sessionId ?? '',
+        sessionId: (0, sessionId_1.revaSessionId)(extras.currentSession?.sessionId ?? ''),
         sessionEntryPoint: extras.currentSession?.entrypoint ?? '',
         sessionLastSeen: extras.currentSession?.lastSeen ?? 0,
         agentType: ingestionClient_1.AGENT_TYPE,

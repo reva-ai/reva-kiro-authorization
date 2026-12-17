@@ -7,6 +7,8 @@ const debug_1 = require("./debug");
 const pluginVersion_1 = require("./pluginVersion");
 const pluginVersionGate_1 = require("./pluginVersionGate");
 const pdpCircuitBreaker_1 = require("./pdpCircuitBreaker");
+const rtgBody_1 = require("./rtgBody");
+const sessionId_1 = require("./sessionId");
 const PDP_UNAVAILABLE = 'PDP_UNAVAILABLE';
 const PDP_TIMEOUT = 'PDP_TIMEOUT';
 const UNAUTHORIZED = 'UNAUTHORIZED';
@@ -55,6 +57,26 @@ function guardrailsOutcomeOf(json) {
         reason: typeof guardrails.reason === 'string' ? guardrails.reason : undefined,
     };
 }
+// The obligation contract (2026-11-23) that supersedes guardrailsOutcomeOf
+// above: a 200 whose body carries a non-empty context.obligations[] means a
+// human must confirm before proceeding — same "ask" treatment the legacy
+// guardrails.outcome === "conditional_allow" signal got. Each obligation is
+// { id, fulfillment, ask_details, policies[] }; ask_details is the
+// human-readable reason when RTG supplied one. By design, just check
+// presence/non-emptiness here, nothing fulfillment-specific — wait mode
+// (the only mode these CLI plugins see) never settles an obligation
+// mid-session the way a held/retried gateway call can.
+function obligationsOf(json) {
+    const context = json != null && typeof json === 'object' && !Array.isArray(json) ? json.context : undefined;
+    const obligations = context != null && typeof context === 'object' && !Array.isArray(context) ? context.obligations : undefined;
+    if (!Array.isArray(obligations) || obligations.length === 0)
+        return { present: false };
+    const first = obligations[0];
+    const reason = first != null && typeof first === 'object' && typeof first.ask_details === 'string' && first.ask_details.trim()
+        ? first.ask_details
+        : undefined;
+    return { present: true, reason };
+}
 async function postJson(cfg, url, body, traceparent, threadId) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
@@ -70,7 +92,7 @@ async function postJson(cfg, url, body, traceparent, threadId) {
                     ...(cfg.authorization ? { 'X-API-Token': cfg.authorization } : {}),
                     ...(cfg.policyStoreId ? { [cfg.policyStoreHeader]: cfg.policyStoreId } : {}),
                     ...(traceparent ? { traceparent } : {}),
-                    ...(threadId ? { 'X-Reva-Thread-Id': threadId } : {}),
+                    ...(threadId ? { 'X-Reva-Thread-Id': (0, sessionId_1.revaSessionId)(threadId) } : {}),
                 },
                 body: JSON.stringify(body),
                 signal: controller.signal,
@@ -90,7 +112,7 @@ async function postJson(cfg, url, body, traceparent, threadId) {
     }
 }
 async function postToPdp(cfg, request, traceparent, threadId) {
-    return postJson(cfg, cfg.pdpUrl, { ...request, pluginVersion: pluginVersion_1.PLUGIN_VERSION }, traceparent, threadId);
+    return postJson(cfg, cfg.pdpUrl, (0, rtgBody_1.buildRtgA2aBody)(request, pluginVersion_1.PLUGIN_VERSION), traceparent, threadId);
 }
 // Only 401 and 413 fail open — everything else operational (404, 424, 5xx)
 // fails CLOSED. `inactive: true` is only set on the 401/413 branches. 401
@@ -197,10 +219,11 @@ async function evaluate(cfg, request, traceparent, pluginDataDir, threadId) {
         (0, debug_1.debugLog)(`evaluate: PDP responded HTTP ${res.status} ${JSON.stringify(res.json ?? res.text)}`);
         if (res.status === 200) {
             const guardrails = guardrailsOutcomeOf(res.json);
-            if (guardrails.outcome === 'conditional_allow') {
+            const obligations = obligationsOf(res.json);
+            if (obligations.present || guardrails.outcome === 'conditional_allow') {
                 return {
                     decision: 'ask',
-                    reason: guardrails.reason || 'Reva governance requires manual review for this request',
+                    reason: obligations.reason || guardrails.reason || 'Reva governance requires manual review for this request',
                     status: 200,
                     raw: res.json,
                 };

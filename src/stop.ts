@@ -4,6 +4,7 @@ import { debugLog } from './debug';
 import { hostLabel, normalizeInput } from './host';
 import { applyKiroCliEnv } from './kiroSettings';
 import { summarizeTrace } from './pdpClient';
+import { revaSessionId } from './sessionId';
 import { readStdin } from './stdin';
 import { loadTurn, resolveTurnTraceId } from './turnCache';
 
@@ -44,7 +45,7 @@ async function main(): Promise<void> {
     const traceId = resolveTurnTraceId(input.sessionId, turn);
     const result = await summarizeTrace(cfg, {
       trace_id: traceId,
-      thread_id: input.sessionId,
+      thread_id: revaSessionId(input.sessionId),
       ...(output ? { output } : {}),
     });
     if (result.ok) {

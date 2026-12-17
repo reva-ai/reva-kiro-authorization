@@ -40,6 +40,7 @@ exports.directSessionFromTurn = directSessionFromTurn;
 exports.resolveTurnTraceId = resolveTurnTraceId;
 const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
+const sessionId_1 = require("./sessionId");
 const trace_1 = require("./trace");
 // No fallback: only ever writes inside REVA_DATA_DIR — a plugin-owned env
 // var (see src/config.ts and deviceId.ts's resolveDataDir for why this isn't
@@ -115,9 +116,10 @@ function loadOrStartTurn(sessionId, pluginDataDir) {
     return startTurn(sessionId, pluginDataDir);
 }
 // Reva only needs the session id on the evaluate body; the turn number and
-// start time are local, and Reva tracks its own.
+// start time are local, and Reva tracks its own. Sent without Kiro's `sess_`
+// prefix (sessionId.ts).
 function directSessionFromTurn(sessionId) {
-    return { id: sessionId };
+    return { id: (0, sessionId_1.revaSessionId)(sessionId) };
 }
 // The trace id every hook in this turn must agree on. Normally read straight
 // from the cache entry PromptSubmit wrote. The fallback covers an entry

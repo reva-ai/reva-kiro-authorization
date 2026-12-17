@@ -37,8 +37,8 @@ async function runHook(dataDir: string, toolName: string, toolInput: object): Pr
     req.on('data', (c) => (body += c));
     req.on('end', () => {
       const parsed = JSON.parse(body);
-      requests.push(parsed);
-      const denied = String(parsed.resource?.id || '').endsWith('.env');
+      requests.push(parsed['rtg/a2a']);
+      const denied = String(parsed['rtg/a2a']?.resource?.id || '').endsWith('.env');
       res.writeHead(denied ? 403 : 200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(denied ? { decision: false, reason: 'secrets are off limits' } : { decision: true }));
     });

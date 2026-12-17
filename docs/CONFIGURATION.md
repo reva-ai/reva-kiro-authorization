@@ -90,8 +90,8 @@ username**, which is almost certainly not a provisioned user and will be denied 
 `REVA_HOST` accepts a bare host (`api.example.reva.ai`) or one with a scheme, which is
 stripped. Trailing slashes are removed. Paths are fixed in code:
 
-- evaluation: `/pdp/ai/access/v1/ai/evaluation`
-- trace summarize (the `Stop` hook, once per finished reply): `/pdp/ai/access/v1/ai/trace/summarize`
+- evaluation: `/pdp/ai/access/ai/evaluation`
+- trace summarize (the `Stop` hook, once per finished reply): `/pdp/ai/access/ai/trace/summarize`
 - ingestion: `/ingestion/v2`
 
 The scheme is **HTTPS for every host** except `localhost`, `127.0.0.1` and `[::1]`, which

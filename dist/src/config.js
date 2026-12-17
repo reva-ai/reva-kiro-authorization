@@ -6,10 +6,10 @@ exports.loadConfig = loadConfig;
 const deviceId_1 = require("./deviceId");
 const kiroSettings_1 = require("./kiroSettings");
 const DEFAULT_TIMEOUT_MS = 25000;
-const PDP_PATH = '/pdp/ai/access/v1/ai/evaluation';
-const PLUGIN_VERSION_PATH = '/pdp/ai/access/v1/ai/plugin/version';
+const PDP_PATH = '/pdp/ai/access/ai/evaluation';
+const PLUGIN_VERSION_PATH = '/pdp/ai/access/ai/plugin/version';
 // Closes one prompt trace after the turn's last reply (see stop.ts).
-const SUMMARIZE_PATH = '/pdp/ai/access/v1/ai/trace/summarize';
+const SUMMARIZE_PATH = '/pdp/ai/access/ai/trace/summarize';
 const INGESTION_PATH = '/ingestion/v2';
 //  REVA_HOST overrides this.
 exports.DEFAULT_HOST = 'api.reva.ai';
