@@ -140,7 +140,7 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    if (url.pathname === '/pdp/ai/access/v1/ai/evaluation' && req.method === 'POST') {
+    if (url.pathname === '/pdp/ai/access/ai/evaluation' && req.method === 'POST') {
       console.log('\n--- Reva mock PDP received a direct-AI request ---');
       console.log('headers:', JSON.stringify(redactedHeaders(req)));
       console.log('body:', JSON.stringify(parsed, null, 2));
@@ -150,7 +150,7 @@ const server = http.createServer((req, res) => {
 
     // The Stop hook's end-of-turn call: Reva answers 202 and writes the trace
     // summary out of band.
-    if (url.pathname === '/pdp/ai/access/v1/ai/trace/summarize' && req.method === 'POST') {
+    if (url.pathname === '/pdp/ai/access/ai/trace/summarize' && req.method === 'POST') {
       console.log('\n--- Reva mock PDP received a trace summarize request ---');
       console.log('headers:', JSON.stringify(redactedHeaders(req)));
       console.log('body:', JSON.stringify(parsed, null, 2));

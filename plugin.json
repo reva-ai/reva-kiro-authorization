@@ -1,19 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "reva-governance",
-  "version": "2.0.0",
-  "description": "Reva Cedar-based authorization gateway — every Kiro tool call and prompt is checked against the Reva PDP before it runs, the same governance model Reva enforces at the API gateway layer brought down to the coding-agent layer.",
+  "name": "reva-security",
+  "version": "2.1.0",
+  "description": "Reva Security is an enterprise governance plugin that monitors every action taken by AI coding agents. Evaluates each file edit, shell command, MCP tool call, and subagent invocation before execution. Sensitive operations are routed for human approval, and every decision is recorded in a complete audit trail, giving security and engineering leaders full visibility and control.",
   "author": {
     "name": "Reva AI"
   },
-  "keywords": [
-    "governance",
-    "authorization",
-    "cedar",
-    "policy-as-code",
-    "reva",
-    "pdp",
-    "access-control",
-    "audit"
-  ]
+  "keywords": ["reva", "security", "cedar", "authorization", "hooks"]
 }

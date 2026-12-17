@@ -24,9 +24,9 @@ people running it are entitled to know exactly what leaves their machine.
 
 ## What it sends, and what it keeps
 
-Every evaluating hook sends a request to `https://<REVA_HOST>/pdp/ai/access/v1/ai/evaluation`. The
+Every evaluating hook sends a request to `https://<REVA_HOST>/pdp/ai/access/ai/evaluation`. The
 `Stop` hook sends one further request per finished reply, to
-`https://<REVA_HOST>/pdp/ai/access/v1/ai/trace/summarize`. The table below is the complete set of content
+`https://<REVA_HOST>/pdp/ai/access/ai/trace/summarize`. The table below is the complete set of content
 that leaves the machine.
 
 | Hook | Content transmitted |

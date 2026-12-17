@@ -24,7 +24,7 @@ function loadPluginVersion(): string {
 
 export const PLUGIN_VERSION = loadPluginVersion();
 
-export const PLUGIN_VERSION_PATH = '/pdp/ai/access/v1/ai/plugin/version';
+export const PLUGIN_VERSION_PATH = '/pdp/ai/access/ai/plugin/version';
 
 export const ERROR_TYPE_PLUGIN_VERSION_UNSUPPORTED = 'PLUGIN_VERSION_UNSUPPORTED';
 export const ERROR_TYPE_PLUGIN_VERSION_INVALID = 'PLUGIN_VERSION_INVALID';
@@ -80,13 +80,17 @@ function compareSemver(a: Semver, b: Semver): number {
   return a.patch - b.patch;
 }
 
-/** Returns true when pluginVersion is inside [minimum supported version, current]. */
+/**
+ * Returns true when pluginVersion is at or above the minimum supported version.
+ *
+ * There is no upper bound. A plugin release newer than Reva's `currentVersion`
+ * is supported, so releasing the plugin never has to wait for a Reva deploy that
+ * raises it; `currentVersion` is informational only. An unparseable version, on
+ * either side, is not supported.
+ */
 export function isPluginVersionSupported(pluginVersion: string, window: PluginVersionWindow): boolean {
   const plugin = parseSemver(pluginVersion);
   const msp = parseSemver(window.minimumSupportedVersion);
-  const current = parseSemver(window.currentVersion);
-  if (!plugin || !msp || !current) return false;
-  if (compareSemver(plugin, msp) < 0 || compareSemver(plugin, current) > 0) return false;
-  if (plugin.major < msp.major || plugin.major > current.major) return false;
-  return true;
+  if (!plugin || !msp) return false;
+  return compareSemver(plugin, msp) >= 0;
 }

@@ -7,8 +7,8 @@ import { evaluate, ORIGIN_APP, summarizeTrace } from '../src/pdpClient';
 import { CedarRequest, RevaConfig } from '../src/types';
 
 const baseCfg: RevaConfig = {
-  pdpUrl: 'https://pdp.test/pdp/ai/access/v1/ai/evaluation',
-  pluginVersionUrl: 'https://pdp.test/pdp/ai/access/v1/ai/plugin/version',
+  pdpUrl: 'https://pdp.test/pdp/ai/access/ai/evaluation',
+  pluginVersionUrl: 'https://pdp.test/pdp/ai/access/ai/plugin/version',
   authorization: 'test-token',
   agentId: 'agent-a',
   timeoutMs: 1000,
@@ -16,7 +16,7 @@ const baseCfg: RevaConfig = {
   policyStoreId: '',
   policyStoreHeader: 'policyStoreId',
   ingestionTimeoutMs: 1000,
-  summarizeUrl: 'https://pdp.test/pdp/ai/access/v1/ai/trace/summarize',
+  summarizeUrl: 'https://pdp.test/pdp/ai/access/ai/trace/summarize',
 };
 
 const baseRequest: CedarRequest = {
@@ -78,6 +78,63 @@ test('200 with guardrails.outcome "conditional_allow" asks instead of allowing',
       const result = await evaluate(baseCfg, baseRequest, '00-x-y-01');
       assert.equal(result.decision, 'ask');
       assert.equal(result.reason, 'needs review');
+    },
+  );
+});
+
+test('200 with a non-empty context.obligations[] asks instead of allowing, using ask_details', async () => {
+  await withFetch(
+    (async () =>
+      new Response(
+        JSON.stringify({
+          decision: true,
+          context: {
+            obligations: [
+              {
+                id: 'urn:reva:obligation:approval',
+                fulfillment: 'hitl-required',
+                ask_details: "Refunds over $500 need a manager's approval",
+                policies: [{ policy_id: 'p1', policy_name: 'Refund needs approval' }],
+              },
+            ],
+          },
+        }),
+        { status: 200 },
+      )) as any,
+    async () => {
+      const result = await evaluate(baseCfg, baseRequest, '00-x-y-01');
+      assert.equal(result.decision, 'ask');
+      assert.equal(result.status, 200);
+      assert.equal(result.reason, "Refunds over $500 need a manager's approval");
+    },
+  );
+});
+
+test('200 with a non-empty context.obligations[] but no ask_details falls back to a default', async () => {
+  await withFetch(
+    (async () =>
+      new Response(
+        JSON.stringify({
+          decision: true,
+          context: { obligations: [{ id: 'urn:reva:obligation:guardrail-approval', fulfillment: 'hitl-required' }] },
+        }),
+        { status: 200 },
+      )) as any,
+    async () => {
+      const result = await evaluate(baseCfg, baseRequest, '00-x-y-01');
+      assert.equal(result.decision, 'ask');
+      assert.ok(result.reason);
+    },
+  );
+});
+
+test('200 with an empty context.obligations[] still allows', async () => {
+  await withFetch(
+    (async () => new Response(JSON.stringify({ decision: true, context: { obligations: [] } }), { status: 200 })) as any,
+    async () => {
+      const result = await evaluate(baseCfg, baseRequest, '00-x-y-01');
+      assert.equal(result.decision, 'allow');
+      assert.equal(result.status, 200);
     },
   );
 });
@@ -311,4 +368,47 @@ test('summarizeTrace gives up on a hung server instead of waiting out the evalua
     },
   );
   assert.ok(Date.now() - started < 2000);
+});
+
+test('the body is the rtg/a2a payload with pluginVersion at the root', async () => {
+  let body: any;
+  await withFetch(
+    (async (_url: any, opts: any) => {
+      body = JSON.parse(opts.body);
+      return new Response(JSON.stringify({ decision: true }), { status: 200 });
+    }) as any,
+    async () => {
+      await evaluate(baseCfg, baseRequest, '00-x-y-01');
+    },
+  );
+  assert.deepEqual(Object.keys(body).sort(), ['pluginVersion', 'principal', 'rtg/a2a', 'userQuery']);
+  assert.equal(body.userQuery, 'WebFetch');
+  assert.equal(typeof body.pluginVersion, 'string');
+  assert.ok(body.pluginVersion.length > 0);
+  const nested = body['rtg/a2a'];
+  assert.deepEqual(nested.subject, baseRequest.subject);
+  assert.deepEqual(nested.action, baseRequest.action);
+  assert.deepEqual(nested.resource, baseRequest.resource);
+  assert.deepEqual(nested.context, baseRequest.context);
+  assert.deepEqual(nested.transmission, baseRequest.transmission);
+  assert.deepEqual(nested.session, baseRequest.session);
+  assert.equal(nested.threadId, baseRequest.session.id);
+});
+
+test('the principal is sent at the top level and under rtg/a2a', async () => {
+  let body: any;
+  await withFetch(
+    (async (_url: any, opts: any) => {
+      body = JSON.parse(opts.body);
+      return new Response(JSON.stringify({ decision: true }), { status: 200 });
+    }) as any,
+    async () => {
+      await evaluate(baseCfg, baseRequest, '00-x-y-01');
+    },
+  );
+  assert.deepEqual(body.principal, { type: 'User', id: 'alice@example.com' });
+  assert.deepEqual(body['rtg/a2a'].principal, body.principal);
+  for (const key of ['subject', 'action', 'resource', 'context', 'transmission', 'session']) {
+    assert.equal(key in body, false, `${key} must not sit at the root`);
+  }
 });

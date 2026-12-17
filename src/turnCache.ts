@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { revaSessionId } from './sessionId';
 import { deriveTraceId, mintTraceId } from './trace';
 import { DirectEvalSession } from './types';
 
@@ -107,9 +108,10 @@ export function loadOrStartTurn(sessionId: string, pluginDataDir?: string): Turn
 }
 
 // Reva only needs the session id on the evaluate body; the turn number and
-// start time are local, and Reva tracks its own.
+// start time are local, and Reva tracks its own. Sent without Kiro's `sess_`
+// prefix (sessionId.ts).
 export function directSessionFromTurn(sessionId: string): DirectEvalSession {
-  return { id: sessionId };
+  return { id: revaSessionId(sessionId) };
 }
 
 // The trace id every hook in this turn must agree on. Normally read straight

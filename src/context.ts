@@ -1,6 +1,7 @@
 import * as nodeOs from 'node:os';
 import { ActiveSession } from './activeSessions';
 import { AGENT_TYPE } from './ingestionClient';
+import { revaSessionId } from './sessionId';
 import { CedarActionMapping, DirectEvalTransmission } from './types';
 
 // Sent as the invokeAgent userQuery. A PDP 413 fails open for that request,
@@ -110,7 +111,7 @@ export function osAttribute(platform: NodeJS.Platform = nodeOs.platform()): 'Win
 function activeSessionFields(extras: ActionContextExtras): Record<string, any> {
   return {
     activeSessionCount: extras.activeSessionCount ?? 0,
-    sessionId: extras.currentSession?.sessionId ?? '',
+    sessionId: revaSessionId(extras.currentSession?.sessionId ?? ''),
     sessionEntryPoint: extras.currentSession?.entrypoint ?? '',
     sessionLastSeen: extras.currentSession?.lastSeen ?? 0,
     agentType: AGENT_TYPE,

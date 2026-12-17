@@ -6,6 +6,7 @@ const debug_1 = require("./debug");
 const host_1 = require("./host");
 const kiroSettings_1 = require("./kiroSettings");
 const pdpClient_1 = require("./pdpClient");
+const sessionId_1 = require("./sessionId");
 const stdin_1 = require("./stdin");
 const turnCache_1 = require("./turnCache");
 // Stop (IDE) / stop (kiro-cli) fires when Kiro finishes a reply, which is the
@@ -42,7 +43,7 @@ async function main() {
         const traceId = (0, turnCache_1.resolveTurnTraceId)(input.sessionId, turn);
         const result = await (0, pdpClient_1.summarizeTrace)(cfg, {
             trace_id: traceId,
-            thread_id: input.sessionId,
+            thread_id: (0, sessionId_1.revaSessionId)(input.sessionId),
             ...(output ? { output } : {}),
         });
         if (result.ok) {
